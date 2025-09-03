@@ -33,7 +33,7 @@ driver = webdriver.Chrome(options=options, service=service)
 driver.implicitly_wait(10)
 
 def cache(data_file, image_file, real_url, title, author, rules, img, source):
-    with open(data_file, "w+") as file:
+    with open(data_file, "w+", encoding='utf-8') as file:
         file.write(f'{real_url}\n')
         file.write(f'{title}\n')
         file.write(f'{author}\n')
