@@ -4,6 +4,7 @@ import base64
 import hashlib
 import os
 import requests
+import html
 
 config = configparser.ConfigParser()
 config.read('config.ini')
@@ -33,7 +34,7 @@ driver = webdriver.Chrome(options=options, service=service)
 driver.implicitly_wait(10)
 
 def cache(data_file, image_file, real_url, title, author, rules, img, source):
-    with open(data_file, "w+", encoding='utf-8') as file:
+    with open(data_file, "w", encoding="utf-8") as file:
         file.write(f'{real_url}\n')
         file.write(f'{title}\n')
         file.write(f'{author}\n')
@@ -61,7 +62,7 @@ def get_image_and_rules(url):
     image_file = os.path.join(config['DEFAULT']['CACHE_PATH'], f'{hashed_url}.png')
 
     if os.path.exists(data_file) and os.path.exists(image_file):
-        data = open(data_file, "r").readlines()
+        data = open(data_file, "r", encoding="utf-8").readlines()
         return data[0][:-1], data[1][:-1], data[2][:-1], ''.join(data[4:]), open(image_file, "rb"), data[3][:-1]
 
     driver.get(url)
@@ -90,7 +91,7 @@ def get_image_and_rules(url):
             # Get the rest of the data from the page
             title = driver.find_element(By.CLASS_NAME, 'puzzle-title').text
             author = driver.find_element(By.CLASS_NAME, 'puzzle-author').text[4:] # Remove " by " at the begining of the Author name
-            rules = driver.find_element(By.CLASS_NAME, 'puzzle-rules').get_attribute("innerHTML")
+            rules = html.unescape(driver.find_element(By.CLASS_NAME, 'puzzle-rules').get_attribute("innerHTML"))
             rules = rules.replace("<br>", "")
             rules = emojis.sub(r"\1", rules)
             cache(data_file, image_file, real_url, title, author, rules, img, source)
