@@ -18,3 +18,4 @@ validators==0.22.0
 wsproto==1.2.0
 requests>=2.32
 lxml>=6.0
+PyHyphen>=4
