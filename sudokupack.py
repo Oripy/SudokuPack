@@ -16,17 +16,30 @@ import fpdf
 from fpdf.enums import XPos, YPos
 from PIL import Image
 
+from hyphen import Hyphenator
+hyphenator = Hyphenator("en_US")
+
+def hy(long_text):
+    """Insert soft-hyphens where applicable for automatic word-wrapping."""
+    result = []
+    for word in long_text.split(" "):  # hyphenator only handles strings up to 100 chars
+        result.append('\u00ad'.join(hyphenator.syllables(word)) or word)
+    return ' '.join(result)
+
 pdf = fpdf.FPDF(orientation='P', format='A4', unit='mm')
 pdf.add_page()
 
-pdf.add_font('DejaVuSans', '', "DejaVuSans.ttf")
-pdf.add_font('DejaVuSans', 'B', "DejaVuSans-Bold.ttf")
-pdf.add_font('DejaVuSans', 'I', "DejaVuSans-Oblique.ttf")
+pdf.add_font('Farro', '', "Farro-Regular.ttf")
+pdf.add_font('Farro', 'B', "Farro-Bold.ttf")
+pdf.add_font('Farro', 'I', "Farro-Light.ttf")
+pdf.add_font('EBGaramond', '', "EBGaramond-Medium.ttf")
+pdf.add_font('EBGaramond', 'B', "EBGaramond-Bold.ttf")
+pdf.add_font('EBGaramond', 'I', "EBGaramond-Italic.ttf")
 pdf.add_font('Noto', '', 'NotoColorEmoji-Regular.ttf')
 
 pdf.set_fallback_fonts(["Noto"], exact_match=False)
 
-pdf.set_font("DejaVuSans", "B", 14)
+pdf.set_font("Farro", "B", 10)
 margins = 15
 puzzle_margin = 40
 nbr_per_page = args.ppp
@@ -36,19 +49,20 @@ pdf.set_margins(margins, margins)
 skipped = 0
 
 column_width = 90
+line_height = 6.2
 nbr_lines_list_first_page = 45
 nbr_lines_list = 50
 
 def title_page(title, intro, details):
-    pdf.set_font("", "B", 30)
+    pdf.set_font("Farro", "B", 24)
     for elem in title.split('\\n'):
-        pdf.cell(0, h=10, text=elem, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align="C")
-        pdf.set_font("", "", 20)
+        pdf.cell(w=0, h=10, text=elem, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align="C")
+        pdf.set_font("Farro", "", 20)
     pdf.cell(0, h=divider_height, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.cell(0, h=divider_height, new_x=XPos.LMARGIN, new_y=YPos.NEXT, border="T")
-    pdf.set_font("", "", 14)
+    pdf.set_font("EBGaramond", "", 14)
     if intro != '':
-        pdf.multi_cell(0, text=f'{intro}', new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.multi_cell(0, h=7, text=hy(f'{intro}'), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.cell(0, h=divider_height, new_x=XPos.LMARGIN, new_y=YPos.NEXT, border="T")
     for line in details:
         if line[7] == '':
@@ -59,13 +73,18 @@ def title_page(title, intro, details):
 
 def puzzle_page(nbr, links, real_url, title, author, rules, image, source, numbering):
     global skipped
+
+    # remove multiple empty lines
+    rules = '\n'.join([txt for txt in rules.split('\n') if txt])
+    rules = hy(rules)
     position = (nbr + skipped)%nbr_per_page
-    pdf.set_font("", "", 12)
+    pdf.set_font("Farro", "", 12)
     pdf.set_y(position*offset+puzzle_margin)
 
     with pdf.offset_rendering() as dummy:
         # Dummy rendering to check if page break is needed
-        dummy.multi_cell(column_width, None, f'{rules}\n{source}')
+        pdf.set_font("EBGaramond", "", 12)
+        dummy.multi_cell(w=column_width, h=line_height, text=f'{rules}\n{source}')
 
     if dummy.page_break_triggered:
         pdf.add_page()
@@ -76,25 +95,26 @@ def puzzle_page(nbr, links, real_url, title, author, rules, image, source, numbe
     if position != 0:
         pdf.cell(0, h=divider_height, new_x=XPos.LMARGIN, new_y=YPos.NEXT, border="T")
     pdf.image(image, margins, position*offset+puzzle_margin, column_width, link=real_url)
-    pdf.set_font("", "B", 20)
+    pdf.set_font("Farro", "B", 18)
     anchor = pdf.add_link()
     pdf.set_link(anchor, position*offset+margins)
     if numbering == '':
-        pdf.write(text=f'{title}\n')
+        pdf.write(text=f'{title} ')
     else:
-        pdf.write(text=f'{numbering} - {title}\n')
+        pdf.write(text=f'{numbering} - {title} ')
     if author != "":
-        pdf.set_font("", "I", 20)
-        pdf.write(text=f'by {author}\n')
+        pdf.set_font("EBGaramond", "I", 14)
+        pdf.write(h=7, text=f' by {author}')
     pdf.set_font("", "", 14)
-    pdf.write(text=links[0], link=real_url)
+    pdf.write(h=10, text=f"\n{links[0]}", link=real_url)
     pdf.set_font("", "", 12)
     for link in links[1:]:
         pdf.write(text=f'\nAlt link: {link}', link=link)
     pdf.set_font("", "", 12)
     pdf.set_y(position*offset+puzzle_margin)
     pdf.set_x(-(margins + column_width))
-    pdf.multi_cell(column_width, None, rules)
+    pdf.set_font("EBGaramond", "", 12)
+    pdf.multi_cell(w=column_width, h=line_height, text=rules)
     if source != "":
         pdf.set_x(-(margins + column_width))
         pdf.set_font("", "I", 10)
