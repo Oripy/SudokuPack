@@ -1,12 +1,37 @@
 import configparser
+from pathlib import Path
 from urllib.parse import urlparse
 import base64
 import hashlib
 import os
 import requests
+import sys
 
 config = configparser.ConfigParser()
+
+if not Path('config.ini').is_file():
+    print(f"""Error: could not find file 'config.ini'.
+Please make a duplicate of 'config.ini.template' and name it 'config.ini'.
+Then modify the file by setting correct values for all paths.""")
+    sys.exit(1)
+    
 config.read('config.ini')
+
+if not Path(config['DEFAULT']['CHROME_PATH']).is_file():
+    print(f"""Error: could not find 'chromedriver' at
+{config['DEFAULT']['CHROME_PATH']}.
+Make sure to set the correct location in the file 'config.ini'.""")
+    sys.exit(1)
+
+if not Path(config['DEFAULT']['CACHE_PATH']).is_dir():
+    try:
+        os.makedirs(config['DEFAULT']['CACHE_PATH'])
+    except:
+        print(f"""Error: could create cache directory at at
+{config['DEFAULT']['CACHE_PATH']}.
+Make sure to set a location for which you have write access
+in the file 'config.ini'.""")
+        sys.exit(1)
 
 import re
 emojis = re.compile(r'<[^>]+alt="([^"]+)"[^>]+>')
